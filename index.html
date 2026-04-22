@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《平民總統孫中山》課文調適互動學習網</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    keyframes: {
+                        shake: {
+                            '0%, 100%': { transform: 'translateX(0)' },
+                            '25%': { transform: 'translateX(-5px)' },
+                            '50%': { transform: 'translateX(5px)' },
+                            '75%': { transform: 'translateX(-5px)' },
+                        },
+                        popIn: {
+                            '0%': { transform: 'scale(0.9)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    },
+                    animation: {
+                        shake: 'shake 0.4s ease-in-out',
+                        popIn: 'popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards'
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #F8FAFC; 
+            color: #334155;
+            line-height: 1.8;
+            letter-spacing: 0.05em;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: popIn 0.4s ease-out forwards; }
+        
+        .interactive-blank {
+            display: inline-block;
+            background-color: #E0E7FF;
+            color: #4F46E5;
+            padding: 2px 14px;
+            border-radius: 8px;
+            border: 2px dashed #4F46E5;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            min-width: 80px;
+            text-align: center;
+        }
+        .interactive-blank:hover { background-color: #C7D2FE; transform: translateY(-2px); }
+        .interactive-blank.revealed {
+            background-color: #10B981;
+            color: white;
+            border: 2px solid #059669;
+            cursor: default;
+            animation: popIn 0.3s;
+        }
+
+        .speak-btn {
+            background-color: #FEF3C7;
+            color: #D97706;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            border: 2px solid #FDE68A;
+            flex-shrink: 0;
+        }
+        .speak-btn:hover { transform: scale(1.1) rotate(5deg); background-color: #FDE68A; }
+        .speak-btn:active { transform: scale(0.95); }
+
+        .binary-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .mindmap-node {
+            transition: transform 0.3s ease;
+        }
+        .mindmap-node:hover {
+            transform: scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- 頂部導航與標題 -->
+    <header class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white p-6 shadow-lg rounded-b-3xl border-b-8 border-yellow-400">
+        <div class="max-w-6xl mx-auto flex flex-col justify-center items-center gap-2 text-center">
+            <h1 class="text-3xl md:text-4xl font-black tracking-wider flex items-center justify-center flex-wrap gap-3">
+                <span>📖</span> 《平民總統孫中山》
+            </h1>
+            <p class="text-teal-100 font-bold bg-white/20 px-6 py-2 rounded-full shadow-inner mt-2">
+                作者：馬庚存 ｜ 記敍寫人
+            </p>
+        </div>
+    </header>
+
+    <!-- 分頁按鈕 (升級為 6 個 Tab) -->
+    <nav class="max-w-6xl mx-auto mt-6 px-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 bg-white p-3 rounded-2xl shadow-sm border-2 border-teal-50">
+            <button onclick="switchTab('tab1')" class="tab-btn active py-3 px-2 rounded-xl font-bold transition-all bg-teal-100 text-teal-800 hover:bg-teal-200 border-b-4 border-teal-400 text-sm md:text-base" id="btn-tab1">1. 總統對比</button>
+            <button onclick="switchTab('tab2')" class="tab-btn py-3 px-2 rounded-xl font-bold transition-all text-gray-500 hover:bg-teal-50 text-sm md:text-base" id="btn-tab2">2. 性格解碼</button>
+            <button onclick="switchTab('tab3')" class="tab-btn py-3 px-2 rounded-xl font-bold transition-all text-gray-500 hover:bg-teal-50 text-sm md:text-base" id="btn-tab3">3. 課文問答</button>
+            <button onclick="switchTab('tab4')" class="tab-btn py-3 px-2 rounded-xl font-bold transition-all text-gray-500 hover:bg-teal-50 text-sm md:text-base" id="btn-tab4">4. 認識詞語</button>
+            <button onclick="switchTab('tab5')" class="tab-btn py-3 px-2 rounded-xl font-bold transition-all text-gray-500 hover:bg-teal-50 text-sm md:text-base" id="btn-tab5">5. 標點樂園</button>
+            <button onclick="switchTab('tab6')" class="tab-btn py-3 px-2 rounded-xl font-bold transition-all text-gray-500 hover:bg-yellow-100 border-2 border-dashed border-yellow-400 text-sm md:text-base" id="btn-tab6">6. 腦圖 🧠</button>
+        </div>
+    </nav>
+
+    <!-- 主要內容區 -->
+    <main class="max-w-5xl mx-auto mt-8 px-4">
+
+        <!-- Tab 1: 總統大對比 (敍事寫人) -->
+        <section id="tab1" class="tab-content active bg-white rounded-3xl p-6 md:p-8 shadow-xl border-t-8 border-teal-500">
+            <div class="flex items-center justify-between mb-6 border-b-2 border-gray-100 pb-4">
+                <h2 class="text-2xl font-black text-gray-800">目標一：敍事寫人 (行為反映性格)</h2>
+                <button class="speak-btn text-xl" onclick="speakText('目標一：敍事寫人。我們可以透過觀察一個人的行為，來了解他的性格。請完成下面的總統大對比。')">🔊</button>
+            </div>
+            
+            <div class="bg-teal-50 rounded-2xl p-4 mb-6 border-l-8 border-teal-400 text-teal-800 font-bold">
+                💡 寫作魔法：我們不會直接說一個人「很好」，而是寫他「做了一件好事」，讓讀者自己感受他的性格。
+            </div>
+
+            <!-- 情境 1 -->
+            <div class="bg-white border-4 border-indigo-100 rounded-2xl p-6 shadow-sm mb-8 relative">
+                <div class="absolute -top-4 left-6 bg-indigo-500 text-white font-black px-4 py-1 rounded-full">情境一：接見民眾</div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 mb-6">
+                    <div class="bg-gray-100 p-4 rounded-xl text-gray-600 border border-gray-200">
+                        <span class="font-bold text-gray-800">A國總統：</span> 不會走訪到街上接觸民眾，只在總統府接見大人物。
+                    </div>
+                    <div class="bg-indigo-50 p-4 rounded-xl text-indigo-800 border-2 border-indigo-200 font-bold">
+                        <span class="text-indigo-900">B國總統 (孫中山)：</span> 見達官顯貴僅限五分鐘，面對羣眾則不限時間。
+                    </div>
+                </div>
+                
+                <p class="font-bold text-lg mb-3">❓ 從此事反映，B國總統 (孫中山) 有什麼性格？</p>
+                <div class="flex flex-col md:flex-row gap-3 binary-container">
+                    <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 rounded-lg border-2 border-gray-200">做事沒計劃，浪費時間</button>
+                    <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 rounded-lg border-2 border-gray-200">平易近人，關心平民大眾</button>
+                </div>
+            </div>
+
+            <!-- 情境 2 -->
+            <div class="bg-white border-4 border-green-100 rounded-2xl p-6 shadow-sm relative">
+                <div class="absolute -top-4 left-6 bg-green-500 text-white font-black px-4 py-1 rounded-full">情境二：外出度假</div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 mb-6">
+                    <div class="bg-gray-100 p-4 rounded-xl text-gray-600 border border-gray-200">
+                        <span class="font-bold text-gray-800">A國總統：</span> 度假期間安排大量警察保護，非常講究排場。
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-xl text-green-800 border-2 border-green-200 font-bold">
+                        <span class="text-green-900">B國總統 (孫中山)：</span> 度假期間不要警察保護，認為自己只是平民。
+                    </div>
+                </div>
+                
+                <p class="font-bold text-lg mb-3">❓ 從此事反映，B國總統 (孫中山) 有什麼性格？</p>
+                <div class="flex flex-col md:flex-row gap-3 binary-container">
+                    <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 rounded-lg border-2 border-gray-200">性格謙和，重視平等</button>
+                    <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 rounded-lg border-2 border-gray-200">膽子很大，喜歡冒險</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 2: 性格解碼器 (段旨歸納) -->
+        <section id="tab2" class="tab-content bg-white rounded-3xl p-6 md:p-8 shadow-xl border-t-8 border-green-500">
+            <div class="flex items-center justify-between mb-6 border-b-2 border-gray-100 pb-4">
+                <h2 class="text-2xl font-black text-gray-800">目標二：課文事蹟與性格解碼</h2>
+                <button class="speak-btn text-xl" onclick="speakText('目標二：課文事蹟與性格。請點擊藍色框框，看看孫中山先生的行為，反映了他甚麼性格特點。')">🔊</button>
+            </div>
+
+            <div class="bg-yellow-50 border-l-8 border-yellow-400 p-4 mb-8 rounded-r-xl shadow-sm">
+                <p class="font-bold text-yellow-800">💡 魔法提示：點擊右側的 <span class="interactive-blank" style="min-width:40px;">?</span>，解開孫中山先生的性格密碼！</p>
+            </div>
+
+            <div class="space-y-4" id="traits-container">
+                <div class="flex flex-col md:flex-row bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-teal-300 transition-colors">
+                    <div class="bg-teal-100 text-teal-800 font-black p-4 w-full md:w-24 flex items-center justify-center shrink-0">第 2 段</div>
+                    <div class="p-4 flex-1 text-gray-700">見達官顯貴僅限五分鐘，面對羣眾則不限時間。</div>
+                    <div class="p-4 bg-white flex items-center justify-center shrink-0 w-full md:w-48 border-t md:border-t-0 md:border-l border-gray-200">
+                        <span class="interactive-blank trait-blank w-full" onclick="revealText(this, '關心平民', 'trait')">點擊解碼</span>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-teal-300 transition-colors">
+                    <div class="bg-teal-100 text-teal-800 font-black p-4 w-full md:w-24 flex items-center justify-center shrink-0">第 3 段</div>
+                    <div class="p-4 flex-1 text-gray-700">度假期間不要警察保護，認為自己只是一個平民。</div>
+                    <div class="p-4 bg-white flex items-center justify-center shrink-0 w-full md:w-48 border-t md:border-t-0 md:border-l border-gray-200">
+                        <span class="interactive-blank trait-blank w-full" onclick="revealText(this, '謙卑', 'trait')">點擊解碼</span>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-teal-300 transition-colors">
+                    <div class="bg-teal-100 text-teal-800 font-black p-4 w-full md:w-24 flex items-center justify-center shrink-0">第 4 段</div>
+                    <div class="p-4 flex-1 text-gray-700">責怪衞士推開髒小孩，認為窮人更應該被關心。</div>
+                    <div class="p-4 bg-white flex items-center justify-center shrink-0 w-full md:w-48 border-t md:border-t-0 md:border-l border-gray-200">
+                        <span class="interactive-blank trait-blank w-full" onclick="revealText(this, '關心平民', 'trait')">點擊解碼</span>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-teal-300 transition-colors">
+                    <div class="bg-teal-100 text-teal-800 font-black p-4 w-full md:w-24 flex items-center justify-center shrink-0">第 5 段</div>
+                    <div class="p-4 flex-1 text-gray-700">他無論在任何環境都手不釋卷 (總是拿著書看)。</div>
+                    <div class="p-4 bg-white flex items-center justify-center shrink-0 w-full md:w-48 border-t md:border-t-0 md:border-l border-gray-200">
+                        <span class="interactive-blank trait-blank w-full" onclick="revealText(this, '好學', 'trait')">點擊解碼</span>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-teal-300 transition-colors">
+                    <div class="bg-teal-100 text-teal-800 font-black p-4 w-full md:w-24 flex items-center justify-center shrink-0">第 5,6 段</div>
+                    <div class="p-4 flex-1 text-gray-700">一生清貧，沒有積蓄，而且反對鋪張做生日。</div>
+                    <div class="p-4 bg-white flex items-center justify-center shrink-0 w-full md:w-48 border-t md:border-t-0 md:border-l border-gray-200">
+                        <span class="interactive-blank trait-blank w-full" onclick="revealText(this, '生活儉樸', 'trait')">點擊解碼</span>
+                    </div>
+                </div>
+                <div class="flex flex-col md:flex-row bg-gray-50 rounded-xl overflow-hidden border-2 border-gray-200 hover:border-teal-300 transition-colors">
+                    <div class="bg-teal-100 text-teal-800 font-black p-4 w-full md:w-24 flex items-center justify-center shrink-0">第 7 段</div>
+                    <div class="p-4 flex-1 text-gray-700">不穿外國西服以免白銀外流，自行設計「中山裝」。</div>
+                    <div class="p-4 bg-white flex items-center justify-center shrink-0 w-full md:w-48 border-t md:border-t-0 md:border-l border-gray-200">
+                        <span class="interactive-blank trait-blank w-full" onclick="revealText(this, '愛國 / 儉樸', 'trait')">點擊解碼</span>
+                    </div>
+                </div>
+                
+                <div id="fill-feedback-trait" class="mt-6 text-center font-bold text-xl hidden p-4 rounded-xl bg-green-500 text-white shadow-lg">🌟 太棒了！解開了所有性格密碼！</div>
+            </div>
+        </section>
+
+        <!-- Tab 3: 課文問答大考驗 -->
+        <section id="tab3" class="tab-content bg-white rounded-3xl p-6 md:p-8 shadow-xl border-t-8 border-yellow-400">
+            <div class="flex items-center justify-between mb-6 border-b-2 border-gray-100 pb-4">
+                <h2 class="text-2xl font-black text-gray-800">目標三：課文問答與主旨</h2>
+                <button class="speak-btn text-xl" onclick="speakText('目標三：課文問答。比較一下警士和孫中山的不同看法。')">🔊</button>
+            </div>
+
+            <!-- 觀念大對比 -->
+            <h3 class="text-xl font-bold text-indigo-700 mb-4 flex items-center gap-2">⚔️ 觀念大對比：警士 vs 孫中山</h3>
+            <div class="bg-white border-2 border-indigo-100 p-6 rounded-2xl shadow-sm mb-10">
+                <p class="font-bold text-gray-600 mb-4">比較第3、4段，關於「總統的身分地位」，他們的看法有何不同？</p>
+                
+                <div class="mb-8 border-b-2 border-dashed border-gray-200 pb-6">
+                    <p class="font-bold text-lg mb-3">1. 警士和衞士認為：</p>
+                    <div class="flex flex-col md:flex-row gap-3 binary-container">
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 px-2 rounded-lg border-2 border-gray-200">總統和市民一樣，不用特權</button>
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 px-2 rounded-lg border-2 border-gray-200">身為總統要受嚴密保護，不宜接近平民</button>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="font-bold text-lg mb-3">2. 孫中山先生卻認為：</p>
+                    <div class="flex flex-col md:flex-row gap-3 binary-container">
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 px-2 rounded-lg border-2 border-gray-200">大家地位平等，自己只是一個平民</button>
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-3 px-2 rounded-lg border-2 border-gray-200">自己高高在上，不應該和小孩子說話</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中心思想 -->
+            <h3 class="text-xl font-bold text-green-700 mb-4 flex items-center gap-2">📖 任務三：文章主旨 (中心思想)</h3>
+            <div class="bg-green-50 p-6 rounded-2xl border-2 border-green-200 text-lg leading-loose relative">
+                <p class="mb-2 font-bold text-green-900">✏️ 點擊框框，完成這篇文章要帶給我們的啟發：</p>
+                本文透過記述孫中山先生出任臨時大總統時的日常生活事蹟，讚揚他 <span class="interactive-blank theme-blank" onclick="revealText(this, '愛國愛民', 'theme')">點擊顯示</span>、<span class="interactive-blank theme-blank" onclick="revealText(this, '謙卑儉樸', 'theme')">點擊顯示</span> 的高尚品格和 <span class="interactive-blank theme-blank" onclick="revealText(this, '平民作風', 'theme')">點擊顯示</span>。
+                <div id="fill-feedback-theme" class="mt-6 text-center font-bold text-xl hidden p-4 rounded-xl bg-green-600 text-white shadow-lg">🌟 沒錯！這就是《平民總統孫中山》的主旨！</div>
+            </div>
+        </section>
+
+        <!-- Tab 4: 詞語學習 (純詞語版) -->
+        <section id="tab4" class="tab-content bg-white rounded-3xl p-6 md:p-8 shadow-xl border-t-8 border-pink-500">
+            <div class="flex items-center justify-between mb-6 border-b-2 border-gray-100 pb-4">
+                <h2 class="text-2xl font-black text-gray-800">目標四：認識詞語與詞性</h2>
+                <button class="speak-btn text-xl" onclick="speakText('目標四，認識詞性。請幫這兩個詞語選擇正確的詞性。')">🔊</button>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+                <div class="bg-blue-50 p-2 rounded-xl text-center border border-blue-200"><span class="text-xl">🍎</span><br><span class="font-bold text-blue-800">名詞 (n.)</span><br><span class="text-xs text-gray-500">人/事物</span></div>
+                <div class="bg-red-50 p-2 rounded-xl text-center border border-red-200"><span class="text-xl">🏃‍♂️</span><br><span class="font-bold text-red-800">動詞 (v.)</span><br><span class="text-xs text-gray-500">動作/行為</span></div>
+                <div class="bg-green-50 p-2 rounded-xl text-center border border-green-200"><span class="text-xl">🌟</span><br><span class="font-bold text-green-800">形容詞 (adj.)</span><br><span class="text-xs text-gray-500">狀態/外表</span></div>
+                <div class="bg-purple-50 p-2 rounded-xl text-center border border-purple-200"><span class="text-xl">⚡</span><br><span class="font-bold text-purple-800">副詞 (adv.)</span><br><span class="text-xs text-gray-500">動作情形</span></div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Word 1: 清貧 -->
+                <div class="bg-white border-2 border-green-100 rounded-2xl p-5 shadow-sm">
+                    <div class="text-2xl font-black text-green-700 mb-2">清貧</div>
+                    <p class="text-gray-600 mb-4">意思：生活清寒貧苦 (poor)。<br>例句：他一生清貧，沒有積蓄。</p>
+                    <p class="font-bold mb-2">請問「清貧」是甚麼詞性？</p>
+                    <div class="flex gap-2 binary-container">
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-2 rounded-lg border">動詞 (v.)</button>
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-2 rounded-lg border">形容詞 (adj.)</button>
+                    </div>
+                </div>
+
+                <!-- Word 2: 瞻仰 -->
+                <div class="bg-white border-2 border-red-100 rounded-2xl p-5 shadow-sm">
+                    <div class="text-2xl font-black text-red-700 mb-2">瞻仰</div>
+                    <p class="text-gray-600 mb-4">意思：恭敬地觀看 (admire / pay respect)。<br>例句：群眾想瞻仰總統的風采。</p>
+                    <p class="font-bold mb-2">請問「瞻仰」是甚麼詞性？</p>
+                    <div class="flex gap-2 binary-container">
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-2 rounded-lg border">名詞 (n.)</button>
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-gray-50 hover:bg-gray-200 font-bold py-2 rounded-lg border">動詞 (v.)</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 5: 標點樂園 (全新獨立分頁) -->
+        <section id="tab5" class="tab-content bg-white rounded-3xl p-6 md:p-8 shadow-xl border-t-8 border-cyan-500">
+            <div class="flex items-center justify-between mb-6 border-b-2 border-gray-100 pb-4">
+                <h2 class="text-2xl font-black text-gray-800">目標五：標點符號大挑戰</h2>
+                <button class="speak-btn text-xl" onclick="speakText('目標五，認識標點符號。中文有基本標點和進階標點，請看看它們的圖案和用法。')">🔊</button>
+            </div>
+            
+            <!-- A. 基本標點 -->
+            <h3 class="text-xl font-bold text-cyan-700 mb-4 flex items-center gap-2">⭐ 重溫：基本標點</h3>
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-8">
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 text-center shadow-sm">
+                    <div class="text-3xl mb-1">😮‍💨</div>
+                    <div class="font-black text-gray-800 text-xl">， 逗號</div>
+                    <div class="text-xs text-gray-500 mt-1">句子還沒完<br>喘口氣停頓</div>
+                </div>
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 text-center shadow-sm">
+                    <div class="text-3xl mb-1">🛑</div>
+                    <div class="font-black text-gray-800 text-xl">。 句號</div>
+                    <div class="text-xs text-gray-500 mt-1">句子說完啦<br>完整結束</div>
+                </div>
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 text-center shadow-sm">
+                    <div class="text-3xl mb-1">🤔</div>
+                    <div class="font-black text-gray-800 text-xl">？ 問號</div>
+                    <div class="text-xs text-gray-500 mt-1">我有問題！<br>表示疑問</div>
+                </div>
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 text-center shadow-sm">
+                    <div class="text-3xl mb-1">😲</div>
+                    <div class="font-black text-gray-800 text-xl">！ 嘆號</div>
+                    <div class="text-xs text-gray-500 mt-1">太驚訝/開心啦<br>強烈感情</div>
+                </div>
+                <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 text-center shadow-sm">
+                    <div class="text-3xl mb-1">📋</div>
+                    <div class="font-black text-gray-800 text-xl">、 頓號</div>
+                    <div class="text-xs text-gray-500 mt-1">排排站<br>並排詞語的停頓</div>
+                </div>
+            </div>
+
+            <!-- B. 進階標點 (這課的重點) -->
+            <h3 class="text-xl font-bold text-blue-700 mb-4 flex items-center gap-2">🚀 進階：分冒引括 (這課的重點)</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <!-- 分號 -->
+                <div class="bg-blue-50 p-4 rounded-xl border-2 border-blue-200">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="text-3xl">⚖️</div>
+                        <div class="font-black text-blue-800 text-2xl">； 分號</div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-bold mb-2">分開兩句「地位一樣重」的句子。</p>
+                    <p class="text-xs text-blue-700 bg-white p-2 rounded">例句：哥哥喜歡唱歌<strong class="text-lg">；</strong>妹妹喜歡跳舞。</p>
+                </div>
+                <!-- 冒號與引號 -->
+                <div class="bg-indigo-50 p-4 rounded-xl border-2 border-indigo-200">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="text-3xl">🗣️</div>
+                        <div class="font-black text-indigo-800 text-2xl">：「 」 冒號引號</div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-bold mb-2">人物準備要說話囉！</p>
+                    <p class="text-xs text-indigo-700 bg-white p-2 rounded">例句：老師說<strong class="text-lg">：「</strong>大家早安！<strong class="text-lg">」</strong></p>
+                </div>
+                <!-- 括號 -->
+                <div class="bg-purple-50 p-4 rounded-xl border-2 border-purple-200">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="text-3xl">ℹ️</div>
+                        <div class="font-black text-purple-800 text-2xl">（ ） 括號</div>
+                    </div>
+                    <p class="text-sm text-gray-700 font-bold mb-2">偷偷補充額外的說明資料。</p>
+                    <p class="text-xs text-purple-700 bg-white p-2 rounded">例句：孫中山<strong class="text-lg">（</strong>名文，字載之<strong class="text-lg">）</strong>是革命先行者。</p>
+                </div>
+            </div>
+
+            <!-- C. 互動練習 -->
+            <div class="bg-cyan-50 border-4 border-cyan-200 rounded-2xl p-6 shadow-sm">
+                <p class="font-bold text-cyan-900 mb-6 text-xl flex items-center gap-2">🎮 實戰演練：幫句子找回標點！</p>
+                
+                <!-- 練習 1 -->
+                <div class="mb-8 border-b-2 border-dashed border-cyan-200 pb-6">
+                    <div class="bg-white p-4 rounded-xl mb-4 text-lg font-bold border border-cyan-200">
+                        1. 孫中山先生生氣地說 <span class="text-cyan-600 text-2xl">____</span> 你們為什麼推開這個小孩 <span class="text-cyan-600 text-2xl">____</span>
+                    </div>
+                    <div class="flex flex-col md:flex-row gap-4 binary-container">
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-white hover:bg-gray-100 font-bold py-3 px-2 rounded-xl border-2 border-gray-300 text-xl text-gray-700">， 和 。</button>
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-white hover:bg-gray-100 font-bold py-3 px-2 rounded-xl border-2 border-gray-300 text-xl text-gray-700">：「 」</button>
+                    </div>
+                </div>
+
+                <!-- 練習 2 -->
+                <div class="mb-8 border-b-2 border-dashed border-cyan-200 pb-6">
+                    <div class="bg-white p-4 rounded-xl mb-4 text-lg font-bold border border-cyan-200">
+                        2. 孫中山一生清貧 <span class="text-cyan-600 text-2xl">____</span> 而且反對鋪張做生日。
+                    </div>
+                    <div class="flex flex-col md:flex-row gap-4 binary-container">
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-white hover:bg-gray-100 font-bold py-3 px-2 rounded-xl border-2 border-gray-300 text-2xl text-gray-700">； (分號)</button>
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-white hover:bg-gray-100 font-bold py-3 px-2 rounded-xl border-2 border-gray-300 text-2xl text-gray-700">、 (頓號)</button>
+                    </div>
+                </div>
+
+                <!-- 練習 3 -->
+                <div>
+                    <div class="bg-white p-4 rounded-xl mb-4 text-lg font-bold border border-cyan-200">
+                        3. 孫中山先生的優點包括好學 <span class="text-cyan-600 text-2xl">____</span> 謙卑和儉樸。
+                    </div>
+                    <div class="flex flex-col md:flex-row gap-4 binary-container">
+                        <button onclick="checkBinary(this, false, '')" class="binary-btn flex-1 bg-white hover:bg-gray-100 font-bold py-3 px-2 rounded-xl border-2 border-gray-300 text-2xl text-gray-700">， (逗號)</button>
+                        <button onclick="checkBinary(this, true, '')" class="binary-btn flex-1 bg-white hover:bg-gray-100 font-bold py-3 px-2 rounded-xl border-2 border-gray-300 text-2xl text-gray-700">、 (頓號)</button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Tab 6: 筆記腦圖 -->
+        <section id="tab6" class="tab-content bg-white rounded-3xl p-6 md:p-8 shadow-xl border-t-8 border-orange-500">
+            <div class="flex items-center justify-between mb-8 border-b-2 border-gray-100 pb-4">
+                <h2 class="text-2xl md:text-3xl font-black text-gray-800">總結筆記腦圖 🧠</h2>
+                <button class="speak-btn text-xl" onclick="speakText('這是整課的總結筆記腦圖。包含了寫作手法、性格特徵、主旨和詞語標點。')" title="朗讀">🔊</button>
+            </div>
+            
+            <p class="text-center font-bold text-gray-600 mb-8 bg-orange-50 py-2 rounded-lg">💡 一張圖看懂《平民總統孫中山》的所有重點！</p>
+
+            <div class="flex flex-col items-center">
+                <!-- 中心節點 -->
+                <div class="bg-teal-600 text-white font-black text-2xl py-4 px-8 rounded-full shadow-lg z-10 mindmap-node border-4 border-teal-200 text-center">
+                    📖 課文：<br>《平民總統孫中山》
+                </div>
+                
+                <div class="w-1 h-8 bg-teal-300"></div>
+                <div class="w-full max-w-4xl border-t-4 border-teal-300 rounded-t-lg h-4 relative"></div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-2 w-full max-w-5xl mt-2 relative">
+                    
+                    <!-- 分支 1：寫作手法 -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-1 h-6 bg-teal-300 md:hidden"></div>
+                        <div class="bg-indigo-500 text-white font-bold py-2 px-4 rounded-xl shadow-md w-full text-center mindmap-node mb-3">
+                            ✍️ 寫作手法
+                        </div>
+                        <div class="bg-indigo-50 border-2 border-indigo-200 rounded-xl p-3 w-full text-sm font-bold text-gray-700 shadow-sm h-full">
+                            <p class="text-indigo-700 text-base mb-1">敍事寫人</p>
+                            <ul class="list-disc pl-4 space-y-1">
+                                <li>透過具體<span class="text-indigo-600">事件/行為</span></li>
+                                <li>反映人物的<span class="text-indigo-600">性格</span></li>
+                                <li>例：用「不坐轎」反映「平等待人」</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 分支 2：性格特點 -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-1 h-6 bg-teal-300 md:hidden"></div>
+                        <div class="bg-yellow-500 text-white font-bold py-2 px-4 rounded-xl shadow-md w-full text-center mindmap-node mb-3">
+                            🌟 五大性格
+                        </div>
+                        <div class="bg-yellow-50 border-2 border-yellow-200 rounded-xl p-3 w-full text-sm font-bold text-gray-700 shadow-sm h-full">
+                            <ul class="space-y-1">
+                                <li>💖 <span class="text-yellow-700">關心平民</span> (見群眾不限時)</li>
+                                <li>🙇‍♂️ <span class="text-yellow-700">謙卑平等</span> (不要警察保護)</li>
+                                <li>📖 <span class="text-yellow-700">好學不倦</span> (手不釋卷)</li>
+                                <li>👕 <span class="text-yellow-700">生活儉樸</span> (清貧/反對做生日)</li>
+                                <li>🇨🇳 <span class="text-yellow-700">熱愛國家</span> (設計中山裝)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- 分支 3：文章主旨 -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-1 h-6 bg-teal-300 md:hidden"></div>
+                        <div class="bg-green-500 text-white font-bold py-2 px-4 rounded-xl shadow-md w-full text-center mindmap-node mb-3">
+                            🎯 文章主旨
+                        </div>
+                        <div class="bg-green-50 border-2 border-green-200 rounded-xl p-3 w-full text-sm font-bold text-gray-700 shadow-sm h-full">
+                            <p class="mb-2">讚揚孫中山先生：</p>
+                            <div class="text-center space-y-2">
+                                <div class="bg-green-100 text-green-800 p-1 rounded border border-green-300">愛國愛民</div>
+                                <div class="bg-green-100 text-green-800 p-1 rounded border border-green-300">謙卑儉樸</div>
+                                <div class="bg-green-100 text-green-800 p-1 rounded border border-green-300">平民作風</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 分支 4：標點與詞語 -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-1 h-6 bg-teal-300 md:hidden"></div>
+                        <div class="bg-cyan-500 text-white font-bold py-2 px-4 rounded-xl shadow-md w-full text-center mindmap-node mb-3">
+                            📝 標點與詞語
+                        </div>
+                        <div class="bg-cyan-50 border-2 border-cyan-200 rounded-xl p-3 w-full text-sm font-bold text-gray-700 shadow-sm h-full">
+                            <p class="text-cyan-700 text-base border-b border-cyan-200 pb-1 mb-2">重點詞：</p>
+                            <ul class="space-y-1 mb-3 text-xs">
+                                <li><span class="bg-cyan-100 px-1 rounded text-cyan-800">瞻仰 (v.)</span> 恭敬觀看</li>
+                                <li><span class="bg-cyan-100 px-1 rounded text-cyan-800">清貧 (adj.)</span> 生活貧苦</li>
+                            </ul>
+                            <p class="text-cyan-700 text-base border-b border-cyan-200 pb-1 mb-2">進階標點：</p>
+                            <ul class="space-y-1 text-xs">
+                                <li><span class="font-bold text-cyan-800">；</span> 分開並排的句子</li>
+                                <li><span class="font-bold text-cyan-800">：「 」</span> 人物準備說話</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            
+            <div class="mt-12 text-center">
+                <button onclick="window.print()" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform hover:scale-105 flex items-center justify-center mx-auto gap-2">
+                    🖨️ 列印或儲存此腦圖
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. 分頁切換功能 (升級支援 6 個 Tab) ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-teal-100', 'text-teal-800', 'border-b-4', 'border-teal-400', 'bg-yellow-100');
+                btn.classList.add('text-gray-500');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.remove('text-gray-500');
+            
+            if(tabId === 'tab6') {
+                activeBtn.classList.add('bg-yellow-100', 'text-yellow-800');
+            } else {
+                activeBtn.classList.add('bg-teal-100', 'text-teal-800', 'border-b-4', 'border-teal-400');
+            }
+        }
+
+        // --- 2. 語音朗讀功能 ---
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const msg = new SpeechSynthesisUtterance(text);
+                msg.lang = 'zh-HK'; 
+                msg.rate = 0.85; 
+                window.speechSynthesis.speak(msg);
+            }
+        }
+
+        // --- 3. 填空題點擊顯示功能 (分組驗證) ---
+        function revealText(element, answer, group) {
+            if (!element.classList.contains('revealed')) {
+                element.innerText = answer;
+                element.classList.add('revealed');
+                
+                confetti({ particleCount: 30, spread: 40, origin: { y: 0.7, x: element.getBoundingClientRect().left / window.innerWidth } });
+                checkGroupRevealed(group);
+            }
+        }
+
+        function checkGroupRevealed(group) {
+            const allBlanks = document.querySelectorAll(`.${group}-blank`);
+            const revealedBlanks = document.querySelectorAll(`.${group}-blank.revealed`);
+            if(allBlanks.length === revealedBlanks.length) {
+                document.getElementById(`fill-feedback-${group}`).classList.remove('hidden');
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+                
+                if(group === 'trait') setTimeout(() => speakText('太棒了！解開了所有性格密碼！'), 500);
+                if(group === 'theme') setTimeout(() => speakText('沒錯！這就是文章的主旨！'), 500);
+            }
+        }
+
+        // --- 4. 二選一按鈕邏輯 (含特效) ---
+        function checkBinary(btn, isCorrect, answerText) {
+            const container = btn.closest('.binary-container');
+            const allBtns = container.querySelectorAll('.binary-btn');
+            
+            allBtns.forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                btn.classList.remove('bg-gray-50', 'bg-white', 'text-gray-700', 'border-gray-200', 'border-gray-300');
+                btn.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600', 'scale-105', 'shadow-lg');
+                
+                const rect = btn.getBoundingClientRect();
+                const x = (rect.left + rect.width / 2) / window.innerWidth;
+                const y = (rect.top + rect.height / 2) / window.innerHeight;
+                confetti({ particleCount: 80, spread: 70, origin: { x: x, y: y } });
+                
+                speakText('答對了！');
+            } else {
+                btn.classList.remove('bg-gray-50', 'bg-white', 'text-gray-700', 'border-gray-200', 'border-gray-300');
+                btn.classList.add('bg-red-500', 'text-white', 'border-red-600', 'animate-shake');
+                speakText('不對喔，再想一想');
+                
+                setTimeout(() => {
+                    btn.classList.remove('bg-red-500', 'text-white', 'border-red-600', 'animate-shake');
+                    // 恢復原本樣式
+                    if(btn.closest('.bg-cyan-50')) {
+                         btn.classList.add('bg-white', 'text-gray-700', 'border-gray-300');
+                    } else {
+                         btn.classList.add('bg-gray-50', 'text-gray-700', 'border-gray-200');
+                    }
+                    allBtns.forEach(b => b.disabled = false);
+                }, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
